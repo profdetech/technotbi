@@ -144,7 +144,7 @@
       const getLienClassePourEtape = (et) => {
         if (!et) return null;
         const classe = getActiveEdtClasse();
-        return (state.data.liens_classes || []).find((l) => String(l.etape_id || l.titre_etape || "") === String(et.etape_id || "") && (!classe || String(l.classe || "") === classe)) || null;
+        return (state.data.liens_classes || []).find((l) => String(l.titre_etape || "") === String(et.titre || "") && (!classe || String(l.classe || "") === classe)) || null;
       };
       const getObjectifsDeLaSeanceActive = () => {
         const sea = getActiveSeance(); if (!sea) return [];
@@ -155,7 +155,7 @@
       const getClasseLienClasse = () => {
         const classe = getActiveEdtClasse(); const et = getActiveEtape();
         if (!classe) return null;
-        return (state.data.liens_classes || []).find((l) => String(l.classe || "") === classe && (!et || String(l.etape_id || l.titre_etape || "") === String(et.etape_id || ""))) || null;
+        return (state.data.liens_classes || []).find((l) => String(l.classe || "") === classe && (!et || String(l.titre_etape || "") === String(et.titre || ""))) || null;
       };
       const getActiveBoardKey = () => {
         if (state.manualBoardMode) return state.manualBoardMode;
