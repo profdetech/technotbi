@@ -779,6 +779,23 @@
 
       /* Sélection automatique de la séance selon l'EDT courant (au démarrage seulement) */
       function chooseClosestSeanceForNow() {
+      // Détecter la semaine active (A / B / vacances) dès le démarrage, indépendamment du garde-fou
+      // afin qu'elle soit disponible pour le sélecteur EDT même si une séance est déjà restaurée.
+      const now0 = getAdjustedNow();
+      const dayStart0 = new Date(now0.getFullYear(), now0.getMonth(), now0.getDate());
+      dayStart0.setHours(0, 0, 0, 0);
+      const detectSemaineActive0 = () => {
+        const cal = (state.data.calendrier_ab || state.data.calendrier || []);
+        const today = dayStart0.getTime();
+        for (const c of cal) {
+          const d = new Date(c.date_debut); d.setHours(0, 0, 0, 0);
+          const f = new Date(c.date_fin); f.setHours(0, 0, 0, 0);
+          if (today >= d.getTime() && today <= f.getTime()) return c.semaine || null;
+        }
+        return null;
+      };
+      state.semaineActive = detectSemaineActive0();
+
       // Garde-fou : ne jamais écraser un choix déjà fait (restauré ou manuel)
       if (state.activeSeanceId) return;
 
@@ -794,18 +811,6 @@
       const dayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
       dayStart.setHours(0, 0, 0, 0);
 
-      // Semaine courante (A / B / vacances) selon l'onglet Calendrier_AB — détectée automatiquement au démarrage
-      const detectSemaineActive = () => {
-        const cal = (state.data.calendrier_ab || state.data.calendrier || []);
-        const today = dayStart.getTime();
-        for (const c of cal) {
-          const d = new Date(c.date_debut); d.setHours(0, 0, 0, 0);
-          const f = new Date(c.date_fin); f.setHours(0, 0, 0, 0);
-          if (today >= d.getTime() && today <= f.getTime()) return c.semaine || null;
-        }
-        return null;
-      };
-      state.semaineActive = detectSemaineActive();
       if (state.semaineActive === "vacances") return; // Aucun créneau pendant les vacances
 
       const semaineMatch = (s) => {
@@ -1030,20 +1035,63 @@
       }
       let edtEtabFilter = "ALL";
       let edtNiveauFilter = "ALL";
+      let edtSemaineFilter = "ALL"; // "ALL" | "A" | "B" | "AB" | "vacances"
+      const FRENCH_DAYS_ORDER = ["lundi","mardi","mercredi","jeudi","vendredi","samedi","dimanche"];
       function openEdtPicker() {
         const etabs = ["ALL", ...new Set(getEdts().map((x) => x.etablissement).filter(Boolean))];
         const niveaux = ["ALL", ...new Set(getEdts().map((x) => x.niveau).filter(Boolean))];
+        const semaines = ["ALL", "A", "B", "AB", "vacances"];
+
+        // Filtre effectif : si aucun choix utilisateur, utiliser la semaine A/B détectée au démarrage
+        let semaineEffective = edtSemaineFilter;
+        if (semaineEffective === "ALL" && state.semaineActive) semaineEffective = state.semaineActive;
+
         const etabPills = $("edt-etab-filters"); etabPills.innerHTML = "";
         etabs.forEach((et) => { const b = document.createElement("button"); b.className = "pill-btn" + (edtEtabFilter === et ? " active" : ""); b.textContent = et === "ALL" ? "Tous les établissements" : et; b.onclick = () => { edtEtabFilter = et; openEdtPicker(); }; etabPills.appendChild(b); });
         const nivPills = $("edt-niveau-filters"); nivPills.innerHTML = "";
         niveaux.forEach((nv) => { const b = document.createElement("button"); b.className = "pill-btn" + (edtNiveauFilter === nv ? " active" : ""); b.textContent = nv === "ALL" ? "Tous les niveaux" : nv; b.onclick = () => { edtNiveauFilter = nv; openEdtPicker(); }; nivPills.appendChild(b); });
+        const semPills = $("edt-semaine-filters"); semPills.innerHTML = "";
+        semaines.forEach((sw) => {
+          const label = sw === "ALL" ? "Toutes les semaines" : (sw === "vacances" ? "Vacances" : "Semaine " + sw);
+          const b = document.createElement("button"); b.className = "pill-btn" + (semaineEffective === sw ? " active" : ""); b.textContent = label; b.onclick = () => { edtSemaineFilter = sw; openEdtPicker(); }; semPills.appendChild(b);
+        });
+
         const list = $("edt-picker-list"); list.innerHTML = ""; const act = getActiveEdt();
-        getEdts().filter((x) => edtEtabFilter === "ALL" || x.etablissement === edtEtabFilter).filter((x) => edtNiveauFilter === "ALL" || x.niveau === edtNiveauFilter).forEach((slot) => {
-          const b = document.createElement("button"); b.className = "picker-item" + (act?.edt_id === slot.edt_id ? " selected" : "");
-          const extra = [slot.classe, slot.niveau].filter(Boolean).join(" · ");
-          b.innerHTML = `<div><div class="pi-title">${escapeHtml(slot.libelle)} — ${escapeHtml(slot.heure_debut)} à ${escapeHtml(slot.heure_fin)}</div><div class="pi-sub">${escapeHtml(slot.etablissement)}${slot.jour ? " · " + escapeHtml(slot.jour) : ""}${extra ? " · " + extra : ""}</div></div>`;
-          b.onclick = () => { state.activeEdtId = slot.edt_id; state.customEndTs = null; state.customEdtLabel = null; persistSession(); updateClockAndEdt(); closeModal("modal-edt"); showToast(`Créneau EDT : ${slot.libelle}`, "ok"); };
-          list.appendChild(b);
+
+        // Filtrer
+        let filtered = getEdts().filter((x) => edtEtabFilter === "ALL" || x.etablissement === edtEtabFilter)
+                                    .filter((x) => edtNiveauFilter === "ALL" || x.niveau === edtNiveauFilter);
+        if (semaineEffective !== "ALL") {
+          filtered = filtered.filter((x) => String(x.semaine || "").toUpperCase() === semaineEffective || String(x.semaine || "") === "");
+        }
+
+        // Grouper par jour de la semaine (lundi → dimanche)
+        const byDay = {}; FRENCH_DAYS_ORDER.forEach((d) => byDay[d] = []);
+        filtered.forEach((slot) => {
+          const j = (slot.jour || "").toLowerCase();
+          if (byDay[j]) byDay[j].push(slot);
+          else byDay[j] = [slot];
+        });
+
+        // Affichage en colonnes : une colonne par jour
+        list.className = "picker-list edt-daily";
+        FRENCH_DAYS_ORDER.forEach((d) => {
+          const col = document.createElement("div"); col.className = "edt-day-column";
+          const header = document.createElement("div"); header.className = "edt-day-header";
+          header.textContent = d.charAt(0).toUpperCase() + d.slice(1);
+          col.appendChild(header);
+          const slots = byDay[d].sort((a, b) => (a.heure_debut || "").localeCompare(b.heure_debut || ""));
+          if (!slots.length) { col.appendChild(Object.assign(document.createElement("div"), { className: "edt-day-empty", textContent: "—" })); }
+          else {
+            slots.forEach((slot) => {
+              const b = document.createElement("button"); b.className = "picker-item" + (act?.edt_id === slot.edt_id ? " selected" : "");
+              const extra = [slot.classe, slot.niveau].filter(Boolean).join(" · ");
+              b.innerHTML = `<div><div class="pi-title">${escapeHtml(slot.libelle)} — ${escapeHtml(slot.heure_debut)} à ${escapeHtml(slot.heure_fin)}</div><div class="pi-sub">${escapeHtml(slot.etablissement)}${extra ? " · " + extra : ""}</div></div>`;
+              b.onclick = () => { state.activeEdtId = slot.edt_id; state.customEndTs = null; state.customEdtLabel = null; persistSession(); updateClockAndEdt(); closeModal("modal-edt"); showToast(`Créneau EDT : ${slot.libelle}`, "ok"); };
+              col.appendChild(b);
+            });
+          }
+          list.appendChild(col);
         });
         openModal("modal-edt");
       }
