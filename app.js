@@ -957,14 +957,19 @@
         openModal("modal-sessions");
       }
       let edtEtabFilter = "ALL";
+      let edtNiveauFilter = "ALL";
       function openEdtPicker() {
         const etabs = ["ALL", ...new Set(getEdts().map((x) => x.etablissement).filter(Boolean))];
-        const pills = $("edt-etab-filters"); pills.innerHTML = "";
-        etabs.forEach((et) => { const b = document.createElement("button"); b.className = "pill-btn" + (edtEtabFilter === et ? " active" : ""); b.textContent = et === "ALL" ? "Tous les établissements" : et; b.onclick = () => { edtEtabFilter = et; openEdtPicker(); }; pills.appendChild(b); });
+        const niveaux = ["ALL", ...new Set(getEdts().map((x) => x.niveau).filter(Boolean))];
+        const etabPills = $("edt-etab-filters"); etabPills.innerHTML = "";
+        etabs.forEach((et) => { const b = document.createElement("button"); b.className = "pill-btn" + (edtEtabFilter === et ? " active" : ""); b.textContent = et === "ALL" ? "Tous les établissements" : et; b.onclick = () => { edtEtabFilter = et; openEdtPicker(); }; etabPills.appendChild(b); });
+        const nivPills = $("edt-niveau-filters"); nivPills.innerHTML = "";
+        niveaux.forEach((nv) => { const b = document.createElement("button"); b.className = "pill-btn" + (edtNiveauFilter === nv ? " active" : ""); b.textContent = nv === "ALL" ? "Tous les niveaux" : nv; b.onclick = () => { edtNiveauFilter = nv; openEdtPicker(); }; nivPills.appendChild(b); });
         const list = $("edt-picker-list"); list.innerHTML = ""; const act = getActiveEdt();
-        getEdts().filter((x) => edtEtabFilter === "ALL" || x.etablissement === edtEtabFilter).forEach((slot) => {
+        getEdts().filter((x) => edtEtabFilter === "ALL" || x.etablissement === edtEtabFilter).filter((x) => edtNiveauFilter === "ALL" || x.niveau === edtNiveauFilter).forEach((slot) => {
           const b = document.createElement("button"); b.className = "picker-item" + (act?.edt_id === slot.edt_id ? " selected" : "");
-          b.innerHTML = `<div><div class="pi-title">${escapeHtml(slot.libelle)} — ${escapeHtml(slot.heure_debut)} à ${escapeHtml(slot.heure_fin)}</div><div class="pi-sub">${escapeHtml(slot.etablissement)}${slot.jour ? " · " + escapeHtml(slot.jour) : ""}</div></div>`;
+          const extra = [slot.classe, slot.niveau].filter(Boolean).join(" · ");
+          b.innerHTML = `<div><div class="pi-title">${escapeHtml(slot.libelle)} — ${escapeHtml(slot.heure_debut)} à ${escapeHtml(slot.heure_fin)}</div><div class="pi-sub">${escapeHtml(slot.etablissement)}${slot.jour ? " · " + escapeHtml(slot.jour) : ""}${extra ? " · " + extra : ""}</div></div>`;
           b.onclick = () => { state.activeEdtId = slot.edt_id; state.customEndTs = null; state.customEdtLabel = null; persistSession(); updateClockAndEdt(); closeModal("modal-edt"); showToast(`Créneau EDT : ${slot.libelle}`, "ok"); };
           list.appendChild(b);
         });
