@@ -200,6 +200,7 @@
     .hdr-btn.tbi-toggle { height: 36px; background: #162033; border-color: var(--border-strong); position: relative; }
     .hdr-btn.tbi-toggle.active { background: var(--accent-strong); border-color: var(--accent); color: #fff; }
     .hdr-btn svg { width: 15px; height: 15px; flex-shrink: 0; }
+    .hdr-btn:disabled { opacity: 0.45; cursor: not-allowed; filter: grayscale(0.8); }
     .hdr-badge {
       display: inline-flex; align-items: center; gap: 4px;
       padding: 2px 8px; border-radius: 10px; background: #f59e0b; color: #fff;

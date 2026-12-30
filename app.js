@@ -360,8 +360,13 @@
         if (lienCourant && lienCourant.url) { badgeVal.textContent = String(lienCourant.classe || ""); badge.classList.remove("hidden"); } else { badge.classList.add("hidden"); }
 
         const btnObj = $("btn-show-objectifs"), btnCl = $("btn-open-classroom");
-        btnObj.classList.toggle("hidden", !getObjectifsDeLaSeanceActive().length);
-        // Classroom : toujours visible, désactivé si pas de lien pour cette classe/étape
+        // Objectifs : toujours visible, désactivé si aucun objectif pour cette séance
+        btnObj.classList.remove("hidden");
+        const objectifs = getObjectifsDeLaSeanceActive();
+        btnObj.disabled = !objectifs.length;
+        btnObj.style.opacity = objectifs.length ? "1" : "0.45";
+        btnObj.title = objectifs.length ? "Objectifs de la séance" : "Aucun objectif renseigné pour cette séance";
+        // Classroom : toujours visible, désactivé si pas de lien pour cette classe
         const lienClasse = getClasseLienClasse();
         btnCl.classList.remove("hidden");
         btnCl.disabled = !lienClasse;
