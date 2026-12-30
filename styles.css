@@ -401,9 +401,9 @@
     .board-isometrique {
       background-color: #f0fdfa;
       background-image:
-        repeating-linear-gradient(30deg, transparent 0, transparent 22px, rgba(16, 185, 129, 0.35) 22px, rgba(16, 185, 129, 0.35) 23px),
-        repeating-linear-gradient(150deg, transparent 0, transparent 22px, rgba(16, 185, 129, 0.35) 22px, rgba(16, 185, 129, 0.35) 23px);
-      background-size: 44px 44px;
+        repeating-linear-gradient(30deg, transparent 0, transparent 19px, rgba(16, 185, 129, 0.25) 19px, rgba(16, 185, 129, 0.25) 20px),
+        repeating-linear-gradient(90deg, transparent 0, transparent 19px, rgba(16, 185, 129, 0.25) 19px, rgba(16, 185, 129, 0.25) 20px),
+        repeating-linear-gradient(150deg, transparent 0, transparent 19px, rgba(16, 185, 129, 0.25) 19px, rgba(16, 185, 129, 0.25) 20px);
     }
 
     #board-template {

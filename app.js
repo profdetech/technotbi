@@ -629,6 +629,45 @@
         } else if (bk === "pointillee") {
           ctx.fillStyle = "#fbfcfe"; ctx.fillRect(0, 0, w, h); ctx.fillStyle = "rgba(71,85,105,0.38)";
           for (let x = 14; x < w; x += 28) for (let y = 14; y < h; y += 28) { ctx.beginPath(); ctx.arc(x, y, 1.6, 0, Math.PI * 2); ctx.fill(); }
+        } else if (bk === "isometrique") {
+          ctx.fillStyle = "#f0fdfa"; ctx.fillRect(0, 0, w, h);
+          ctx.strokeStyle = "rgba(16, 185, 129, 0.25)";
+          ctx.lineWidth = 1;
+          const step = 20;
+          const m = Math.tan(Math.PI / 6); // tan(30°)
+          const db = step * Math.sqrt(1 + m * m); // espacement perpendiculaire projeté sur b
+
+          // Lignes verticales (90°)
+          for (let x = 0; x <= w; x += step) {
+            ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
+          }
+
+          // Helper : dessine une ligne y = a*x + b dans le rectangle [0,w]x[0,h]
+          const drawLine = (a, b) => {
+            const pts = [];
+            // bord gauche x=0
+            const y0 = b; if (y0 >= 0 && y0 <= h) pts.push([0, y0]);
+            // bord droit x=w
+            const y1 = a * w + b; if (y1 >= 0 && y1 <= h) pts.push([w, y1]);
+            // bord haut y=0
+            const x0 = a !== 0 ? -b / a : null; if (x0 !== null && x0 >= 0 && x0 <= w) pts.push([x0, 0]);
+            // bord bas y=h
+            const x1 = a !== 0 ? (h - b) / a : null; if (x1 !== null && x1 >= 0 && x1 <= w) pts.push([x1, h]);
+            // dédoublonner et prendre les 2 extrêmes
+            const uniq = [];
+            for (const p of pts) { if (!uniq.some((q) => Math.abs(q[0]-p[0])<0.5 && Math.abs(q[1]-p[1])<0.5)) uniq.push(p); }
+            if (uniq.length >= 2) {
+              ctx.beginPath();
+              ctx.moveTo(uniq[0][0], uniq[0][1]);
+              ctx.lineTo(uniq[uniq.length-1][0], uniq[uniq.length-1][1]);
+              ctx.stroke();
+            }
+          };
+
+          // Lignes à 30° (y = m*x + b, descendent vers la droite)
+          for (let b = -h; b <= h + w * m; b += db) drawLine(m, b);
+          // Lignes à 150° (y = -m*x + b, descendent vers la gauche)
+          for (let b = -h; b <= h + w * m; b += db) drawLine(-m, b);
         } else if (bk === "modele") {
           ctx.fillStyle = "#f8fafc"; ctx.fillRect(0, 0, w, h);
           const sea = getActiveSeance(), seq = sea ? getSequenceById(sea.seq_id) : null;
