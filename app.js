@@ -855,12 +855,24 @@
       }
       const setTimerMinutes = (m) => { state.timer = { totalSec: m * 60, remainingSec: m * 60, running: false, endTs: null, finishedAlerted: false }; renderTimerDisplay(); };
       const addTimerMinute = () => { state.timer.remainingSec += 60; state.timer.totalSec = Math.max(state.timer.totalSec, state.timer.remainingSec); if (state.timer.running && state.timer.endTs) state.timer.endTs += 60000; state.timer.finishedAlerted = false; renderTimerDisplay(); };
+      const subTimerMinute = () => { state.timer.remainingSec = Math.max(0, state.timer.remainingSec - 60); if (state.timer.running && state.timer.endTs) state.timer.endTs = Date.now() + state.timer.remainingSec * 1000; state.timer.finishedAlerted = false; renderTimerDisplay(); };
       const toggleTimer = () => {
         if (state.timer.running) { state.timer.remainingSec = Math.max(0, Math.ceil((state.timer.endTs - Date.now()) / 1000)); state.timer.running = false; state.timer.endTs = null; }
         else { if (state.timer.remainingSec <= 0) state.timer.remainingSec = state.timer.totalSec || 300; state.timer.running = true; state.timer.finishedAlerted = false; state.timer.endTs = Date.now() + state.timer.remainingSec * 1000; }
         renderTimerDisplay();
       };
       const resetTimer = () => setTimerMinutes(Math.max(1, Math.round((state.timer.totalSec || 300) / 60)));
+      const toggleTimerFullscreen = () => {
+        const ft = $("floating-timer");
+        if (!ft) return;
+        state.floatingTimerOpen = true;
+        applyLayoutClasses();
+        if (!document.fullscreenElement) {
+          ft.requestFullscreen().catch(() => { /* plein écran non supporté ou refusé */ });
+        } else {
+          document.exitFullscreen();
+        }
+      };
 
       /* Navigation */
       function selectSeance(id) {
@@ -1134,12 +1146,14 @@
         document.querySelectorAll(".preset-btn").forEach((b) => { b.onclick = () => setTimerMinutes(Number(b.dataset.preset)); });
         ["btn-timer-toggle", "btn-pop-timer-toggle", "btn-ft-toggle"].forEach((id) => { $(id).onclick = toggleTimer; });
         ["btn-timer-plus1", "btn-pop-timer-plus1", "btn-ft-plus1"].forEach((id) => { $(id).onclick = addTimerMinute; });
+        ["btn-timer-moins1", "btn-pop-timer-moins1", "btn-ft-moins1"].forEach((id) => { $(id).onclick = subTimerMinute; });
         ["btn-timer-reset", "btn-pop-timer-reset", "btn-ft-reset"].forEach((id) => { $(id).onclick = resetTimer; });
         $("btn-timer-sound").onclick = () => { state.config.timerSoundEnabled = !state.config.timerSoundEnabled; persistConfig(); renderTimerDisplay(); };
         $("btn-detach-timer").onclick = () => { state.floatingTimerOpen = true; if (!state.config.dockPinned) state.dockOpen = false; applyLayoutClasses(); };
         $("btn-pop-detach").onclick = () => { state.floatingTimerOpen = true; $("timer-popover").classList.add("hidden"); applyLayoutClasses(); };
         $("btn-ft-close").onclick = () => { state.floatingTimerOpen = false; applyLayoutClasses(); };
         $("btn-ft-size").onclick = () => { state.floatingTimerXL = !state.floatingTimerXL; applyLayoutClasses(); };
+        $("btn-ft-fullscreen").onclick = toggleTimerFullscreen;
 
         /* Outils & fonds */
         $("btn-tool-blackout").onclick = () => { toggleBoard("noir"); if (!state.config.dockPinned) setDockOpen(false); };

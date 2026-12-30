@@ -277,7 +277,7 @@
     .timer-presets { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; }
     .preset-btn { padding: 7px 2px; border-radius: var(--radius-sm); background: #0f172a; border: 1px solid var(--border-subtle); font-size: 12.5px; font-weight: 700; }
     .preset-btn:hover { border-color: var(--accent); color: var(--accent); }
-    .timer-controls { display: grid; grid-template-columns: 1.4fr 0.8fr 0.7fr; gap: 5px; }
+    .timer-controls { display: grid; grid-template-columns: 1.4fr 0.7fr 0.6fr 0.6fr; gap: 5px; }
     .tctl-btn {
       padding: 8px 6px; border-radius: var(--radius-sm); font-size: 12.5px; font-weight: 700;
       display: inline-flex; align-items: center; justify-content: center; gap: 5px;
@@ -285,6 +285,8 @@
     }
     .tctl-btn.primary { background: var(--accent-strong); border-color: var(--accent); color: #fff; }
     .tctl-btn.primary:hover { background: #0369a1; }
+    .tctl-btn.minus { background: rgba(239, 68, 68, 0.15); border-color: var(--danger); color: #fca5a5; }
+    .tctl-btn.minus:hover { background: rgba(239, 68, 68, 0.3); color: #f87171; border-color: var(--danger); }
     .tctl-btn:hover { border-color: var(--border-strong); }
     .detach-btn {
       width: 100%; padding: 6px 8px; border-radius: var(--radius-sm); background: #0f172a;
@@ -491,6 +493,8 @@
     .ft-actions { display: flex; gap: 6px; justify-content: center; }
     .ft-btn { padding: 5px 10px; border-radius: 8px; background: #1e293b; border: 1px solid var(--border-subtle); font-size: 12px; font-weight: 700; color: #f8fafc; }
     .ft-btn.primary { background: var(--accent-strong); border-color: var(--accent); }
+    .ft-btn.minus { background: rgba(239, 68, 68, 0.15); border-color: var(--danger); color: #fca5a5; }
+    .ft-btn.minus:hover { background: rgba(239, 68, 68, 0.3); color: #f87171; border-color: var(--danger); }
     .ft-btn:hover { border-color: var(--accent); }
 
     /* Mini-pilule Focus */
