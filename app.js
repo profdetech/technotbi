@@ -155,9 +155,9 @@
         return raw.split(/[;\n]/).map((o) => o.trim()).filter(Boolean);
       };
       const getClasseLienClasse = () => {
-        const classe = getActiveEdtClasse(); const et = getActiveEtape(); const sea = getActiveSeance();
-        if (!classe || !et || !sea || (sea.statut || "active") === "archive") return null;
-        return (state.data.liens_classes || []).find((l) => String(l.classe || "") === classe && String(l.titre_etape || "") === String(et.titre || "")) || null;
+        const classe = getActiveEdtClasse();
+        if (!classe) return null;
+        return (state.data.liens_classes || []).find((l) => String(l.classe || "") === classe) || null;
       };
       const getActiveBoardKey = () => {
         if (state.manualBoardMode) return state.manualBoardMode;
