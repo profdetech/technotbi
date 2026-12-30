@@ -44,6 +44,7 @@
         activeSeanceId: null, activeEtapeId: null, activeEdtId: null,
         customEndTs: null, customEdtLabel: null, stepStartTs: Date.now(),
         visitedEtapeIds: [], overrideEmbedEtapeId: null, overrideEmbedUrl: null,
+        lienClasseActive: null, // { url, classe, titre } — lien externe spécifique à afficher en carte de lancement
         manualBoardMode: null, boardVariants: { blanc: "clair", quadrillee: "grands" },
         drawTool: "pen", drawColorIdx: 0, drawCustomColor: null, drawSize: 6, boardsData: {},
         timer: { totalSec: 300, remainingSec: 300, running: false, endTs: null, finishedAlerted: false },
@@ -367,6 +368,19 @@
         $("board-layer").classList.add("hidden");
         $("btn-embed-help").classList.add("hidden");
         $("embed-help-popover").classList.add("hidden");
+
+        // Lien externe spécifique à une classe (Liens_Classes, mode externe) : carte de lancement
+        if (state.lienClasseActive) {
+          $("external-layer").classList.remove("hidden");
+          $("ext-title").textContent = state.lienClasseActive.titre || "Lien externe";
+          $("ext-desc").textContent = `Lien spécifique pour la classe ${state.lienClasseActive.classe} — ouverture dans un onglet dédié.`;
+          $("ext-url-box").textContent = state.lienClasseActive.url;
+          $("btn-ext-launch").classList.remove("hidden");
+          $("btn-ext-try-embed").classList.add("hidden");
+          $("btn-ext-backup").classList.add("hidden");
+          requestAnimationFrame(() => { resizeActiveCanvasAndRedraw(); renderBoardToolbar(); });
+          return;
+        }
 
         if (bk) {
           $("board-layer").classList.remove("hidden");
@@ -879,7 +893,7 @@
         const sea = getSeances().find((s) => s.seance_id === id); if (!sea) return;
         state.activeSeanceId = sea.seance_id; state.activeEdtId = sea.edt_id_defaut || null;
         state.customEndTs = null; state.customEdtLabel = null; state.manualBoardMode = null;
-        state.overrideEmbedEtapeId = null; state.visitedEtapeIds = [];
+        state.overrideEmbedEtapeId = null; state.lienClasseActive = null; state.visitedEtapeIds = [];
         const et = getEtapesForSeance(sea.seance_id);
         state.activeEtapeId = et.length ? et[0].etape_id : null; state.stepStartTs = Date.now();
         persistSession(); renderAll();
@@ -895,13 +909,19 @@
         const lien = getLienClassePourEtape(target);
         if (lien) {
           const mode = String(lien.mode_ouverture || "externe").toLowerCase();
-          if (mode === "embed") {
+          const u = safeUrl(lien.url || "");
+          if (mode === "embed" && u) {
             state.overrideEmbedEtapeId = target.etape_id;
-            state.overrideEmbedUrl = lien.url || "";
-          } else {
-            const u = safeUrl(lien.url || "");
-            if (u) window.open(u, "_blank", "noopener,noreferrer");
+            state.overrideEmbedUrl = u;
+            state.lienClasseActive = null;
+          } else if (u) {
+            // Externe : afficher la carte de lancement (pas d'ouverture automatique)
+            state.lienClasseActive = { url: u, classe: lien.classe, titre: lien.titre_etape || target.titre };
+            state.overrideEmbedUrl = null;
+            state.overrideEmbedEtapeId = null;
           }
+        } else {
+          state.lienClasseActive = null;
         }
 
         persistSession(); renderStage(); renderTimeline();
@@ -916,7 +936,7 @@
         if (state.manualBoardMode && state.manualBoardMode !== "noir") { state.tbiMenuOpen = true; if (state.drawTool === "pointer") state.drawTool = "pen"; }
         persistSession(); renderStage();
       }
-      function resumeSupport() { state.manualBoardMode = null; persistSession(); renderStage(); }
+      function resumeSupport() { state.manualBoardMode = null; state.lienClasseActive = null; persistSession(); renderStage(); }
 
       /* Modales */
       const openModal = (id) => { $("timer-popover").classList.add("hidden"); $("embed-help-popover").classList.add("hidden"); $(id).classList.remove("hidden"); };
@@ -1181,7 +1201,10 @@
         $("btn-modal-resume-support").onclick = () => { closeModal("modal-boards"); resumeSupport(); };
         ["btn-resume-support", "bt-resume", "blackout-hint"].forEach((id) => { $(id).onclick = resumeSupport; });
 
-        const openExt = () => { const u = getActiveEtape() ? buildExternalUrl(getActiveEtape()) : ""; if (u) window.open(u, "_blank", "noopener,noreferrer"); };
+        const openExt = () => {
+          if (state.lienClasseActive?.url) { window.open(state.lienClasseActive.url, "_blank", "noopener,noreferrer"); return; }
+          const u = getActiveEtape() ? buildExternalUrl(getActiveEtape()) : ""; if (u) window.open(u, "_blank", "noopener,noreferrer");
+        };
         ["btn-open-external", "btn-ext-launch", "btn-help-external"].forEach((id) => { $(id).onclick = openExt; });
         const openBkp = () => { const u = getActiveEtape() ? safeUrl(getActiveEtape().url_secours) : ""; if (u) window.open(u, "_blank", "noopener,noreferrer"); };
         ["btn-open-backup", "btn-ext-backup", "btn-help-backup"].forEach((id) => { $(id).onclick = openBkp; });
