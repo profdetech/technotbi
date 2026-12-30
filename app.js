@@ -361,7 +361,12 @@
 
         const btnObj = $("btn-show-objectifs"), btnCl = $("btn-open-classroom");
         btnObj.classList.toggle("hidden", !getObjectifsDeLaSeanceActive().length);
-        btnCl.classList.toggle("hidden", !getClasseLienClasse());
+        // Classroom : toujours visible, désactivé si pas de lien pour cette classe/étape
+        const lienClasse = getClasseLienClasse();
+        btnCl.classList.remove("hidden");
+        btnCl.disabled = !lienClasse;
+        btnCl.style.opacity = lienClasse ? "1" : "0.45";
+        btnCl.title = lienClasse ? "Page Classroom de la classe " + String(lienClasse.classe || "") : "Aucune classe liée";
 
         $("iframe-layer").classList.add("hidden");
         $("external-layer").classList.add("hidden");
