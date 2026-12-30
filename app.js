@@ -350,14 +350,14 @@
         $("btn-resume-support").classList.toggle("hidden", !canResume);
         $("bt-resume").classList.toggle("hidden", !canResume);
         const backupUrl = et ? safeUrl(et.url_secours) : "", extUrl = et ? buildExternalUrl(et) : "";
-        $("btn-open-backup").classList.toggle("hidden", !backupUrl);
         $("btn-help-backup").classList.toggle("hidden", !backupUrl);
         $("btn-open-external").disabled = !extUrl;
         $("btn-open-external").style.opacity = extUrl ? "1" : "0.4";
 
         const lienCourant = et ? getLienClassePourEtape(et) : null;
         const badge = $("btn-lien-classe"), badgeVal = $("lien-classe-val");
-        if (lienCourant && lienCourant.url) { badgeVal.textContent = String(lienCourant.classe || ""); badge.classList.remove("hidden"); } else { badge.classList.add("hidden"); }
+        badge.classList.remove("hidden");
+        badgeVal.textContent = lienCourant && lienCourant.url ? String(lienCourant.classe || "") : "—";
 
         const btnObj = $("btn-show-objectifs"), btnCl = $("btn-open-classroom");
         // Objectifs : toujours visible, désactivé si aucun objectif pour cette séance
@@ -376,7 +376,6 @@
         $("iframe-layer").classList.add("hidden");
         $("external-layer").classList.add("hidden");
         $("board-layer").classList.add("hidden");
-        $("btn-embed-help").classList.add("hidden");
         $("embed-help-popover").classList.add("hidden");
 
         // Lien externe spécifique à une classe (Liens_Classes, mode externe) : carte de lancement
@@ -416,7 +415,6 @@
           $("btn-ext-backup").classList.toggle("hidden", !backupUrl);
         } else {
           $("iframe-layer").classList.remove("hidden");
-          $("btn-embed-help").classList.remove("hidden");
           const src = state.overrideEmbedUrl || buildEmbedUrl(et), iframe = $("support-iframe");
           if (iframe.dataset.loadedSrc !== src) { iframe.dataset.loadedSrc = src; iframe.src = src; }
         }
