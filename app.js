@@ -22,7 +22,8 @@
         quadrillee: { label: "Feuille quadrillée", bgClass: "board-quadrillee-grands" },
         lignee: { label: "Feuille lignée", bgClass: "board-lignee" },
         pointillee: { label: "Feuille pointillée", bgClass: "board-pointillee" },
-        modele: { label: "Modèle de séance", bgClass: "board-modele" }
+        modele: { label: "Modèle de séance", bgClass: "board-modele" },
+        isometrique: { label: "Feuille isométrique", bgClass: "board-isometrique" }
       };
       const COLORS_LIGHT = ["#0f172a", "#dc2626", "#0284c7", "#16a34a", "#facc15", "#9333ea"];
       const COLORS_DARK  = ["#ffffff", "#fde047", "#38bdf8", "#86efac", "#fb7185", "#c084fc"];
@@ -1262,6 +1263,7 @@
           else if (e.key === "4") toggleBoard("lignee");
           else if (e.key === "5") toggleBoard("pointillee");
           else if (e.key === "6") toggleBoard("modele");
+          else if (e.key === "7") toggleBoard("isometrique");
         });
 
         window.addEventListener("resize", resizeActiveCanvasAndRedraw);

@@ -43,6 +43,7 @@ En complément de l’écran noir, l’enseignant peut basculer en 1 clic dans l
 * **Feuille quadrillée** (grands / petits carreaux) : schémas, tableaux, mise en page structurée.
 * **Feuille lignée** (type cahier) : rédaction d’une trace écrite collective.
 * **Feuille pointillée** (dot grid) : croquis rapides, cartes mentales.
+* **Feuille isométrique** : quadrillage en perspective (lignes à 30° et 150°) pour schémas techniques, cubes et vues en axonometrie.
 * **Feuille vierge / Modèle de séance** : zone de synthèse rapide ou « À retenir ».
 
 Comportements attendus :

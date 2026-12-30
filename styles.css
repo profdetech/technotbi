@@ -396,6 +396,13 @@
       background-size: 28px 28px; background-position: 14px 14px;
     }
     .board-modele { background: #f8fafc; }
+    .board-isometrique {
+      background-color: #f0fdfa;
+      background-image:
+        repeating-linear-gradient(30deg, transparent 0, transparent 22px, rgba(16, 185, 129, 0.35) 22px, rgba(16, 185, 129, 0.35) 23px),
+        repeating-linear-gradient(150deg, transparent 0, transparent 22px, rgba(16, 185, 129, 0.35) 22px, rgba(16, 185, 129, 0.35) 23px);
+      background-size: 44px 44px;
+    }
 
     #board-template {
       position: absolute; inset: 0; padding: 22px 28px 72px;
