@@ -42,7 +42,7 @@
         tbiMenuOpen: false,
         activeSeanceId: null, activeEtapeId: null, activeEdtId: null,
         customEndTs: null, customEdtLabel: null, stepStartTs: Date.now(),
-        visitedEtapeIds: [], overrideEmbedEtapeId: null,
+        visitedEtapeIds: [], overrideEmbedEtapeId: null, overrideEmbedUrl: null,
         manualBoardMode: null, boardVariants: { blanc: "clair", quadrillee: "grands" },
         drawTool: "pen", drawColorIdx: 0, drawCustomColor: null, drawSize: 6, boardsData: {},
         timer: { totalSec: 300, remainingSec: 300, running: false, endTs: null, finishedAlerted: false },
@@ -135,6 +135,15 @@
         const sea = getActiveSeance();
         const id = state.activeEdtId || (sea ? sea.edt_id_defaut : null);
         return getEdts().find((x) => x.edt_id === id) || null;
+      };
+      const getActiveEdtClasse = () => {
+        const edt = getActiveEdt();
+        return edt ? String(edt.classe || "") : "";
+      };
+      const getLienClassePourEtape = (et) => {
+        if (!et) return null;
+        const classe = getActiveEdtClasse();
+        return (state.data.liens_classes || []).find((l) => String(l.titre_etape || "") === String(et.titre || "") && (!classe || String(l.classe || "") === classe)) || null;
       };
       const getActiveBoardKey = () => {
         if (state.manualBoardMode) return state.manualBoardMode;
@@ -352,7 +361,7 @@
           $("btn-ext-launch").classList.add("hidden");
           $("btn-ext-try-embed").classList.add("hidden");
           $("btn-ext-backup").classList.add("hidden");
-        } else if (!extUrl || (et.mode_ouverture === "externe" && state.overrideEmbedEtapeId !== et.etape_id)) {
+        } else if (!state.overrideEmbedUrl && (!extUrl || (et.mode_ouverture === "externe" && state.overrideEmbedEtapeId !== et.etape_id))) {
           $("external-layer").classList.remove("hidden");
           $("ext-title").textContent = extUrl ? et.titre : "URL de support manquante";
           $("ext-desc").textContent = extUrl ? `Ce support (${et.support_type || "site"}) est paramétré en ouverture externe.` : "Aucune URL renseignée. Vous pouvez annoter ou ouvrir un fond de tableau.";
@@ -363,7 +372,7 @@
         } else {
           $("iframe-layer").classList.remove("hidden");
           $("btn-embed-help").classList.remove("hidden");
-          const src = buildEmbedUrl(et), iframe = $("support-iframe");
+          const src = state.overrideEmbedUrl || buildEmbedUrl(et), iframe = $("support-iframe");
           if (iframe.dataset.loadedSrc !== src) { iframe.dataset.loadedSrc = src; iframe.src = src; }
         }
         requestAnimationFrame(() => { resizeActiveCanvasAndRedraw(); renderBoardToolbar(); });
@@ -711,6 +720,28 @@
       const dayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
       dayStart.setHours(0, 0, 0, 0);
 
+      // Semaine courante (A / B / vacances) selon l'onglet Calendrier_AB
+      const getSemaineCourante = () => {
+        const cal = (state.data.calendrier_ab || state.data.calendrier || []);
+        const today = dayStart.getTime();
+        for (const c of cal) {
+          const d = new Date(c.date_debut); d.setHours(0, 0, 0, 0);
+          const f = new Date(c.date_fin); f.setHours(0, 0, 0, 0);
+          if (today >= d.getTime() && today <= f.getTime()) return c.semaine || null;
+        }
+        return null;
+      };
+      const semaineCourante = getSemaineCourante();
+      if (semaineCourante === "vacances") return; // Aucun créneau pendant les vacances
+
+      const semaineMatch = (s) => {
+        if (semaineCourante === null) return true; // Pas de calendrier AB : comportement par défaut
+        const sw = String(s.semaine || "").toUpperCase();
+        if (!sw) return true; // Pas de contrainte de semaine sur ce créneau
+        if (sw === "AB") return true; // Identique les deux semaines
+        return sw === semaineCourante; // A ou B
+      };
+
       let chosenEdt = null;
 
       // Parcourir jusqu'à 7 jours à partir d'aujourd'hui (J compris)
@@ -719,6 +750,7 @@
         const dayTs = dayStart.getTime() + offset * 24 * 60 * 60 * 1000;
 
         const slots = (getEdts() || [])
+          .filter(semaineMatch)
           .filter((s) => !s.jour || s.jour === dayName)
           .map((s) => {
             const d = toMinutes(s.heure_debut), f = toMinutes(s.heure_fin);
@@ -809,8 +841,21 @@
         const etapes = getEtapesForSeance(sea.seance_id), target = etapes.find((e) => e.etape_id === id);
         if (!target) return;
         if (state.activeEtapeId && !state.visitedEtapeIds.includes(state.activeEtapeId)) state.visitedEtapeIds.push(state.activeEtapeId);
-        state.activeEtapeId = id; state.stepStartTs = Date.now(); state.manualBoardMode = null; state.overrideEmbedEtapeId = null;
+        state.activeEtapeId = id; state.stepStartTs = Date.now(); state.manualBoardMode = null; state.overrideEmbedEtapeId = null; state.overrideEmbedUrl = null;
         if (target.support_type === "feuille") { state.tbiMenuOpen = true; if (state.drawTool === "pointer") state.drawTool = "pen"; }
+
+        const lien = getLienClassePourEtape(target);
+        if (lien) {
+          const mode = String(lien.mode_ouverture || "externe").toLowerCase();
+          if (mode === "embed") {
+            state.overrideEmbedEtapeId = target.etape_id;
+            state.overrideEmbedUrl = lien.url || "";
+          } else {
+            const u = safeUrl(lien.url || "");
+            if (u) window.open(u, "_blank", "noopener,noreferrer");
+          }
+        }
+
         persistSession(); renderStage(); renderTimeline();
       }
       function stepRelative(delta) {

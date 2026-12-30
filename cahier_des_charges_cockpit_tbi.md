@@ -81,12 +81,23 @@ Comportements attendus :
 ### 6.1 Onglet `EDT` (référentiel horaire par établissement)
 | Colonne | Type | Exemple | Rôle |
 | :--- | :--- | :--- | :--- |
-| `edt_id` | texte | `clg_a_m1` | Identifiant unique du créneau |
+| `edt_id` | texte | `clg_a_m1_sA` | Identifiant unique du créneau |
 | `etablissement` | texte | `Collège Nord` | Profil d’établissement |
-| `jour` | texte | `mardi` | Jour (optionnel si générique) |
-| `libelle` | texte | `M1` | Nom affiché au TBI |
+| `semaine` | texte | `A / B` | A, B, ou AB si le créneau est identique les deux semaines |
+| `jour` | texte | `mardi` | Jour de la semaine |
+| `libelle` | texte | `M1` | Nom du créneau affiché |
 | `heure_debut` | `HH:MM` | `08:00` | Début officiel |
-| `heure_fin` | `HH:MM` | `08:55` | Fin officielle (base décompte & alerte -5 min) |
+| `heure_fin` | `HH:MM` | `08:55` | Fin officielle (décompte + alerte -5 min) |
+| `classe` | texte | `5e2` | Classe associée (optionnel si créneau libre) |
+| `niveau` | texte | `5e` | Niveau associé (filtre automatique des séances) |
+
+### 6.1bis Onglet `Calendrier_AB` (alternance des semaines)
+| Colonne | Type | Exemple | Rôle |
+| :--- | :--- | :--- | :--- |
+| `date_debut` | `YYYY-MM-DD` | `2026-09-07` | Premier jour de la semaine (lundi) |
+| `date_fin` | `YYYY-MM-DD` | `2026-09-11` | Dernier jour de la semaine (vendredi / samedi) |
+| `semaine` | texte | `A / B / vacances` | Type de semaine actif sur la plage |
+| `commentaire` | texte | `Rentrée / Toussaint` | Repère facultatif (utile lors de la saisie annuelle) |
 
 ### 6.2 Onglet `Sequences` (organisation annuelle)
 | Colonne | Type | Exemple | Rôle |
@@ -107,6 +118,7 @@ Comportements attendus :
 | `edt_id_defaut` | texte | `clg_a_m1` | Créneau suggéré au lancement |
 | `pronote_contenu` | texte long | `Découverte des sources...` | Texte « Contenu de la séance » |
 | `pronote_taf` | texte long | `QCM en ligne (10 min)` | Texte « Travail à faire » |
+| `objectifs` | texte long | `Identifier une source d'énergie / Compléter la chaîne d'énergie` | Liste des objectifs affichés aux élèves (1 objectif par ligne ou séparé par `;`) |
 | `statut` | texte | `active` / `archive` | Masque les brouillons dans le cockpit |
 
 ### 6.4 Onglet `Etapes` (blocs du bandeau inférieur & lecteur central)
@@ -124,6 +136,16 @@ Comportements attendus :
 | `mode_ouverture` | texte | `embed` / `externe` | Force l’onglet externe si besoin |
 | `url_secours` | URL / chemin | `local/fiche.pdf` | Repli optionnel si blocage/hors-ligne |
 | `feuille_defaut` | texte | `quadrillee` / `noir` / `blanc` | Feuille de repli si `support_type = feuille` |
+
+### 6.5 Onglet `Liens_Classes` (liens externes spécifiques par classe)
+| Colonne | Type | Exemple | Rôle |
+| :--- | :--- | :--- | :--- |
+| `titre_etape` | texte | `Classroom` | Correspond au champ `titre` de l'onglet `Etapes` |
+| `classe` | texte | `5e2` | Classe active issue de l'onglet `EDT` |
+| `url` | URL | `https://classroom.google.com/c/...` | Lien externe spécifique à la classe |
+| `mode_ouverture` | texte | `externe` | Optionnel (`externe` / `embed`) |
+
+**Règle de comportement** : dès qu'une étape de l'onglet `Etapes` porte un titre (ex. `Classroom`) présent dans `Liens_Classes.titre_etape`, le cockpit recherche la correspondance et, si la `classe` de la ligne correspond à la classe active de l'EDT courant, ouvre l'`url` selon le `mode_ouverture` (défaut : `externe`).
 
 **Conventions de lecture Apps Script** :
 * Ignorer les lignes vides (où l’identifiant principal est vide) et filtrer les séances dont le `statut` est `archive`.
