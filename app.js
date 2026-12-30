@@ -1067,7 +1067,12 @@
         let filtered = getEdts().filter((x) => edtEtabFilter === "ALL" || x.etablissement === edtEtabFilter)
                                     .filter((x) => edtNiveauFilter === "ALL" || x.niveau === edtNiveauFilter);
         if (semaineEffective !== "ALL") {
-          filtered = filtered.filter((x) => String(x.semaine || "").toUpperCase() === semaineEffective || String(x.semaine || "") === "");
+          filtered = filtered.filter((x) => {
+            const sw = String(x.semaine || "").toUpperCase();
+            if (!sw) return true; // pas de contrainte de semaine
+            if (sw === "AB") return true; // identifié les deux semaines
+            return sw === semaineEffective; // A ou B
+          });
         }
 
         // Grouper par jour de la semaine (lundi → dimanche)

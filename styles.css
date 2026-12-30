@@ -116,9 +116,9 @@
     }
 
     .stage-identity {
-      display: flex; align-items: center; gap: 7px; min-width: 0;
+      display: flex; align-items: center; gap: 7px;
       padding: 3px 8px 3px 5px; border-radius: 9px; border: 1px solid transparent;
-      text-align: left; max-width: 100%;
+      text-align: left; min-width: 240px; max-width: 320px;
     }
     .stage-identity:hover { background: #162033; border-color: var(--border-subtle); }
     .phase-pill {
