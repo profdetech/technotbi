@@ -140,12 +140,15 @@ Comportements attendus :
 ### 6.5 Onglet `Liens_Classes` (liens externes spécifiques par classe)
 | Colonne | Type | Exemple | Rôle |
 | :--- | :--- | :--- | :--- |
-| `titre_etape` | texte | `Classroom` | Correspond au champ `titre` de l'onglet `Etapes` |
+| `etape_id` | texte | `s01_e01` | Identifiant de l'étape (champ `etape_id` de l'onglet `Etapes`) |
 | `classe` | texte | `5e2` | Classe active issue de l'onglet `EDT` |
 | `url` | URL | `https://classroom.google.com/c/...` | Lien externe spécifique à la classe |
 | `mode_ouverture` | texte | `externe` | Optionnel (`externe` / `embed`) |
 
-**Règle de comportement** : dès qu'une étape de l'onglet `Etapes` porte un titre (ex. `Classroom`) présent dans `Liens_Classes.titre_etape`, le cockpit recherche la correspondance et, si la `classe` de la ligne correspond à la classe active de l'EDT courant, ouvre l'`url` selon le `mode_ouverture` (défaut : `externe`).
+**Règle de comportement** : au chargement d'une étape, le cockpit vérifie si un couple `(etape_id, classe)` existe dans `Liens_Classes` (classe = celle du créneau EDT sélectionné, ex. `5e2`).
+
+* Oui → il utilise l'URL spécifique à cette classe et affiche un petit badge visuel `Lien 5e2` près du bouton d'ouverture.
+* Non → il utilise l'`url` par défaut définie dans l'onglet `Etapes`.
 
 **Conventions de lecture Apps Script** :
 * Ignorer les lignes vides (où l’identifiant principal est vide) et filtrer les séances dont le `statut` est `archive`.

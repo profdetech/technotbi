@@ -205,6 +205,15 @@
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><path d="M15 3h6v6M10 14L21 3"/></svg>
           <span class="hide-md">Externe</span>
         </button>
+        <span class="hdr-badge hidden" id="btn-lien-classe">Lien <span id="lien-classe-val">5e2</span></span>
+        <button class="hdr-btn icon-when-md" id="btn-show-objectifs" title="Objectifs de la séance">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
+          <span class="hide-md">Objectifs</span>
+        </button>
+        <button class="hdr-btn classroom icon-when-md" id="btn-open-classroom" title="Page Classroom de la classe">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+          <span class="hide-md">Classroom</span>
+        </button>
         <button class="icon-btn hidden" id="btn-embed-help" title="Problème d'affichage ou d'accès Google ?">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3M12 17h.01"/></svg>
         </button>
@@ -503,6 +512,14 @@
         </div>
         <button class="big-btn primary" id="btn-save-settings">Enregistrer &amp; Actualiser</button>
       </div>
+    </div>
+  </div>
+
+  <div id="modal-objectifs" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-inner">
+      <div class="modal-hdr"><h2 id="modal-objectifs-titre">Objectifs de la séance</h2><button class="icon-btn" data-close="modal-objectifs">✕</button></div>
+      <div class="modal-body" id="modal-objectifs-body"></div>
+      <div class="modal-footer"><button class="big-btn secondary" data-close="modal-objectifs">Fermer</button></div>
     </div>
   </div>
 

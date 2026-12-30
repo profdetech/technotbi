@@ -193,9 +193,17 @@
     .hdr-btn.backup { background: #92400e; border-color: #f59e0b; color: #fff; }
     .hdr-btn.pronote { background: linear-gradient(135deg, #4f46e5, #6366f1); border-color: #818cf8; color: #fff; }
     .hdr-btn.pronote:hover { filter: brightness(1.08); }
+    .hdr-btn.classroom { background: #0ea5e9; border-color: #38bdf8; color: #fff; }
+    .hdr-btn.classroom:hover { background: #0284c7; }
     .hdr-btn.tbi-toggle { height: 36px; background: #162033; border-color: var(--border-strong); position: relative; }
     .hdr-btn.tbi-toggle.active { background: var(--accent-strong); border-color: var(--accent); color: #fff; }
     .hdr-btn svg { width: 15px; height: 15px; flex-shrink: 0; }
+    .hdr-badge {
+      display: inline-flex; align-items: center; gap: 4px;
+      padding: 2px 8px; border-radius: 10px; background: #f59e0b; color: #fff;
+      font-size: 11px; font-weight: 700; letter-spacing: 0.04em;
+      border: 1px solid rgba(255,255,255,0.5); margin-left: 6px;
+    }
     .tbi-ink-dot {
       position: absolute; top: 4px; right: 4px; width: 7px; height: 7px;
       border-radius: 50%; background: #facc15; border: 1px solid #0f172a;

@@ -3,7 +3,7 @@
       "use strict";
 
       /* Constantes & configuration */
-      const DEFAULT_APPS_SCRIPT_URL = "https://script.google.com/a/macros/profdetech.fr/s/AKfycbyQ1UDWaYwMDRs6ULzSH1DnuiZirTsJdpvdzO9HCSdLxWg0DZ8xNJTBUE02qYS_1mUn/exec";
+      const DEFAULT_APPS_SCRIPT_URL = "https://script.google.com/a/macros/profdetech.fr/s/AKfycbzWxYljsdRhRB8UjiSWc2CAU9zW2Cnj4vexrqsrYN1POWsZaxkxQwGAyxPtcCLTJHik/exec";
       const SYNC_TIMEOUT_MS = 7000;
       const STORAGE_KEYS = {
         CONFIG: "cockpit_tbi_config_v1",
@@ -47,6 +47,7 @@
         drawTool: "pen", drawColorIdx: 0, drawCustomColor: null, drawSize: 6, boardsData: {},
         timer: { totalSec: 300, remainingSec: 300, running: false, endTs: null, finishedAlerted: false },
         edtAlert5mPlayedFor: null, edtAlert0mPlayedFor: null,
+        semaineActive: null, // "A" | "B" | "vacances" | null — détecté automatiquement depuis Calendrier_AB au démarrage
         audioCtx: null, micStream: null, micAnalyser: null, micRaf: null,
         drawState: { listText: "", drawn: [], noRepeat: true }
       };
@@ -143,7 +144,18 @@
       const getLienClassePourEtape = (et) => {
         if (!et) return null;
         const classe = getActiveEdtClasse();
-        return (state.data.liens_classes || []).find((l) => String(l.titre_etape || "") === String(et.titre || "") && (!classe || String(l.classe || "") === classe)) || null;
+        return (state.data.liens_classes || []).find((l) => String(l.etape_id || l.titre_etape || "") === String(et.etape_id || "") && (!classe || String(l.classe || "") === classe)) || null;
+      };
+      const getObjectifsDeLaSeanceActive = () => {
+        const sea = getActiveSeance(); if (!sea) return [];
+        const raw = String(sea.objectifs || "").trim();
+        if (!raw) return [];
+        return raw.split(/[;\n]/).map((o) => o.trim()).filter(Boolean);
+      };
+      const getClasseLienClasse = () => {
+        const classe = getActiveEdtClasse(); const et = getActiveEtape();
+        if (!classe) return null;
+        return (state.data.liens_classes || []).find((l) => String(l.classe || "") === classe && (!et || String(l.etape_id || l.titre_etape || "") === String(et.etape_id || ""))) || null;
       };
       const getActiveBoardKey = () => {
         if (state.manualBoardMode) return state.manualBoardMode;
@@ -340,6 +352,14 @@
         $("btn-help-backup").classList.toggle("hidden", !backupUrl);
         $("btn-open-external").disabled = !extUrl;
         $("btn-open-external").style.opacity = extUrl ? "1" : "0.4";
+
+        const lienCourant = et ? getLienClassePourEtape(et) : null;
+        const badge = $("btn-lien-classe"), badgeVal = $("lien-classe-val");
+        if (lienCourant && lienCourant.url) { badgeVal.textContent = String(lienCourant.classe || ""); badge.classList.remove("hidden"); } else { badge.classList.add("hidden"); }
+
+        const btnObj = $("btn-show-objectifs"), btnCl = $("btn-open-classroom");
+        btnObj.classList.toggle("hidden", !getObjectifsDeLaSeanceActive().length);
+        btnCl.classList.toggle("hidden", !getClasseLienClasse());
 
         $("iframe-layer").classList.add("hidden");
         $("external-layer").classList.add("hidden");
@@ -720,8 +740,8 @@
       const dayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
       dayStart.setHours(0, 0, 0, 0);
 
-      // Semaine courante (A / B / vacances) selon l'onglet Calendrier_AB
-      const getSemaineCourante = () => {
+      // Semaine courante (A / B / vacances) selon l'onglet Calendrier_AB — détectée automatiquement au démarrage
+      const detectSemaineActive = () => {
         const cal = (state.data.calendrier_ab || state.data.calendrier || []);
         const today = dayStart.getTime();
         for (const c of cal) {
@@ -731,15 +751,15 @@
         }
         return null;
       };
-      const semaineCourante = getSemaineCourante();
-      if (semaineCourante === "vacances") return; // Aucun créneau pendant les vacances
+      state.semaineActive = detectSemaineActive();
+      if (state.semaineActive === "vacances") return; // Aucun créneau pendant les vacances
 
       const semaineMatch = (s) => {
-        if (semaineCourante === null) return true; // Pas de calendrier AB : comportement par défaut
+        if (state.semaineActive === null) return true; // Pas de calendrier AB : comportement par défaut
         const sw = String(s.semaine || "").toUpperCase();
         if (!sw) return true; // Pas de contrainte de semaine sur ce créneau
         if (sw === "AB") return true; // Identique les deux semaines
-        return sw === semaineCourante; // A ou B
+        return sw === state.semaineActive; // A ou B
       };
 
       let chosenEdt = null;
@@ -768,11 +788,26 @@
 
       if (!chosenEdt) return; // Aucun créneau trouvé dans les 7 jours
 
+      // Niveau / classe du créneau choisi (pré-filtrage intelligent des séances)
+      const edtNiveau = String(chosenEdt.niveau || "").trim();
+      const edtClasse = String(chosenEdt.classe || "").trim();
+
+      const niveauDeSequence = (seqId) => {
+        const seq = getSequenceById(seqId);
+        return seq ? String(seq.niveau || "").trim() : "";
+      };
+
       // Séance active associée à ce créneau, triée par rang dans la séquence
-      const seances = (getSeances() || [])
+      let seances = (getSeances() || [])
         .filter((s) => (s.statut || "active") !== "archive" && s.edt_id_defaut === chosenEdt.edt_id)
         .sort((a, b) => (Number(a.rang_dans_seq) || 0) - (Number(b.rang_dans_seq) || 0));
 
+      // Pré-filtre par niveau si le créneau en indique un (la classe reste un repère pour Liens_Classes)
+      if (edtNiveau) {
+        seances = seances.filter((s) => niveauDeSequence(s.seq_id) === edtNiveau);
+      }
+
+      // Si le pré-filtre est trop restrictif, on ne force rien : l’utilisateur garde la main (remplacement / interversion)
       if (!seances.length) return;
 
       const dm = String(chosenEdt.heure_debut || "").match(/^(\d{1,2}):(\d{2})$/);
@@ -882,6 +917,23 @@
         $("pronote-plain-preview").textContent = buildPronotePlainText(sea);
         $("copy-pronote-lbl").textContent = "Copier pour Pronote"; $("btn-copy-pronote").classList.remove("copy-ok");
         openModal("drawer-pronote");
+      }
+      function openObjectifsModal() {
+        const sea = getActiveSeance(); if (!sea) return;
+        const seq = sea ? getSequenceById(sea.seq_id) : null;
+        $("modal-objectifs-titre").textContent = `Objectifs — ${sea.titre}` + (seq ? ` (${seq.niveau} · ${seq.titre})` : "");
+        const body = $("modal-objectifs-body"); const obj = getObjectifsDeLaSeanceActive();
+        body.innerHTML = obj.length ? obj.map((o) => `<li>${escapeHtml(o)}</li>`).join("") : '<p style="color:var(--text-muted);text-align:center;padding:16px;">Aucun objectif renseigné pour cette séance.</p>';
+        openModal("modal-objectifs");
+      }
+      function openClassePage() {
+        const lien = getClasseLienClasse();
+        if (!lien || !lien.url) { showToast("Aucun lien Classroom renseigné pour cette classe.", "info", 3500); return; }
+        const u = safeUrl(lien.url);
+        if (!u) { showToast("URL Classroom invalide.", "warn", 3500); return; }
+        const mode = String(lien.mode_ouverture || "externe").toLowerCase();
+        if (mode === "embed") { state.overrideEmbedUrl = u; state.overrideEmbedEtapeId = getActiveEtape()?.etape_id || null; renderStage(); }
+        else { window.open(u, "_blank", "noopener,noreferrer"); }
       }
       async function copyTextPlain(txt) {
         try { await navigator.clipboard.writeText(txt); return true; }
@@ -1114,6 +1166,9 @@
         const openBkp = () => { const u = getActiveEtape() ? safeUrl(getActiveEtape().url_secours) : ""; if (u) window.open(u, "_blank", "noopener,noreferrer"); };
         ["btn-open-backup", "btn-ext-backup", "btn-help-backup"].forEach((id) => { $(id).onclick = openBkp; });
         $("btn-ext-try-embed").onclick = () => { const et = getActiveEtape(); if (et) { state.overrideEmbedEtapeId = et.etape_id; renderStage(); } };
+
+        $("btn-show-objectifs").onclick = openObjectifsModal;
+        $("btn-open-classroom").onclick = openClassePage;
 
         /* Pronote, EDT, Tirage, Bruitomètre, Réglages */
         $("btn-open-pronote").onclick = openPronoteDrawer;
