@@ -354,11 +354,6 @@
         $("btn-open-external").disabled = !extUrl;
         $("btn-open-external").style.opacity = extUrl ? "1" : "0.4";
 
-        const lienCourant = et ? getLienClassePourEtape(et) : null;
-        const badge = $("btn-lien-classe"), badgeVal = $("lien-classe-val");
-        badge.classList.remove("hidden");
-        badgeVal.textContent = lienCourant && lienCourant.url ? String(lienCourant.classe || "") : "—";
-
         const btnObj = $("btn-show-objectifs"), btnCl = $("btn-open-classroom");
         // Objectifs : toujours visible, désactivé si aucun objectif pour cette séance
         btnObj.classList.remove("hidden");
